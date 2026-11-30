@@ -1,0 +1,139 @@
+
+#include <iostream>
+using namespace std;
+
+int pages[100], n, f;
+
+int run(int type)
+{
+    int a[10], last[10], faults = 0, hits = 0, fifo = 0;
+
+    for (int i = 0; i < f; i++)
+        a[i] = last[i] = -1;
+
+    for (int t = 0; t < n; t++) {
+        int p = pages[t], pos = -1;
+        bool fault = false;
+
+        for (int i = 0; i < f; i++)
+            if (a[i] == p) pos = i;
+
+        if (pos != -1) {
+            hits++;
+            last[pos] = t;
+        }
+        else {
+            faults++;
+            fault = true;
+
+            for (int i = 0; i < f; i++)
+                if (a[i] == -1) {
+                    pos = i;
+                    break;
+                }
+
+            if (pos == -1) {
+                if (type == 1)
+                    pos = fifo++ % f;
+
+                else if (type == 2) {
+                    pos = 0;
+                    for (int i = 1; i < f; i++)
+                        if (last[i] < last[pos]) pos = i;
+                }
+
+                else {
+                    int far = -1;
+                    pos = 0;
+
+                    for (int i = 0; i < f; i++) {
+                        int next = n;
+
+                        for (int j = t + 1; j < n; j++)
+                            if (a[i] == pages[j]) {
+                                next = j;
+                                break;
+                            }
+
+                        if (next > far) {
+                            far = next;
+                            pos = i;
+                        }
+                    }
+                }
+            }
+
+            a[pos] = p;
+            last[pos] = t;
+        }
+
+        cout << p << "\t" << (fault ? "FAULT\t" : "HIT\t");
+        for (int i = 0; i < f; i++)
+            cout << (a[i] == -1 ? -1 : a[i]) << " ";
+        cout << endl;
+    }
+
+    cout << "\nPage Table:\nPage\tFrame\n";
+    for (int i = 0; i < f; i++)
+        if (a[i] != -1)
+            cout << a[i] << "\t" << i << endl;
+
+    cout << "Faults: " << faults;
+    cout << "\nHits: " << hits;
+    cout << "\nFault Percentage: " << faults * 100.0 / n << "%\n";
+
+    return faults;
+}
+
+int main()
+{
+    cout << "Enter frames: ";
+    cin >> f;
+
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    if (f < 1 || f > 10 || n < 1 || n > 100) {
+        cout << "Invalid input";
+        return 0;
+    }
+
+    cout << "Enter page reference string: ";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    int ch;
+
+    do {
+        cout << "\n1. FIFO\n2. LRU\n3. Optimal";
+        cout << "\n4. Compare All\n5. Exit\nChoice: ";
+        cin >> ch;
+
+        if (ch >= 1 && ch <= 3) {
+            cout << "\n";
+            run(ch);
+        }
+        else if (ch == 4) {
+            cout << "\nFIFO:\n";
+            int x = run(1);
+
+            cout << "\nLRU:\n";
+            int y = run(2);
+
+            cout << "\nOptimal:\n";
+            int z = run(3);
+
+            cout << "\nFault Comparison: ";
+            cout << "\nFIFO = " << x;
+            cout << "\nLRU = " << y;
+            cout << "\nOptimal = " << z << endl;
+        }
+        else if (ch == 5)
+            cout << "Program ended\n";
+        else
+            cout << "Invalid choice\n";
+
+    } while (ch != 5);
+
+    return 0;
+}

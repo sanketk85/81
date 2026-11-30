@@ -1,0 +1,64 @@
+
+#!/bin/bash
+
+while true
+do
+    echo "1. Total space"
+    echo "2. Used space"
+    echo "3. Free space"
+    echo "4. Used percentage"
+    echo "5. Free percentage"
+    echo "6. All information"
+    echo "7. Disk warning"
+    echo "8. Exit"
+    read -p "Enter choice: " ch
+
+    case $ch in
+        1)
+            echo "Total space:"
+            df -h --output=size | tail -n +2
+            ;;
+        2)
+            echo "Used space:"
+            df -h --output=used | tail -n +2
+            ;;
+        3)
+            echo "Free space:"
+            df -h --output=avail | tail -n +2
+            ;;
+        4)
+            echo "Used percentage:"
+            df -h --output=pcent | tail -n +2
+            ;;
+        5)
+            echo "Free percentage:"
+            df -h --output=pcent | tail -n +2 | awk '{gsub("%",""); print 100-$1"%"}'
+            ;;
+        6)
+            echo "All disk information:"
+            df -h
+            ;;
+        7)
+            read -p "Enter warning percentage: " limit
+
+            if ! [[ $limit =~ ^[0-9]+$ ]] || [ $limit -lt 1 ] || [ $limit -gt 100 ]; then
+                echo "Invalid percentage"
+                continue
+            fi
+
+            df -hP | awk -v limit="$limit" 'NR>1 {
+                gsub("%","",$5)
+                if($5>=limit) {
+                    print $1, $5"%", $6
+                    print "WARNING: Disk space is high"
+                }
+            }'
+            ;;
+        8)
+            exit
+            ;;
+        *)
+            echo "Invalid choice"
+            ;;
+    esac
+done

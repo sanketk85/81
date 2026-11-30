@@ -1,0 +1,235 @@
+#include <iostream>
+#include <string>
+using namespace std;
+
+const int B = 32, F = 20, S = 16;
+
+struct Inode {
+    string name;
+    int size, start;
+    bool exists;
+};
+
+Inode files[F];
+int FAT[B];
+string disk[B];
+
+void init() {
+    for (int i = 0; i < B; i++) FAT[i] = -2;
+    for (int i = 0; i < F; i++) files[i].exists = false;
+}
+
+int find(string name) {
+    for (int i = 0; i < F; i++)
+        if (files[i].exists && files[i].name == name) return i;
+    return -1;
+}
+
+void freeData(int i) {
+    int b = files[i].start;
+    while (b != -1) {
+        int next = FAT[b];
+        FAT[b] = -2;
+        disk[b] = "";
+        b = next;
+    }
+    files[i].start = -1;
+    files[i].size = 0;
+}
+
+void createFile() {
+    string name;
+    cout << "File name: ";
+    cin >> name;
+
+    if (find(name) != -1) {
+        cout << "Already exists!\n";
+        return;
+    }
+
+    for (int i = 0; i < F; i++) {
+        if (!files[i].exists) {
+            files[i] = {name, 0, -1, true};
+            cout << "File created!\n";
+            return;
+        }
+    }
+    cout << "File limit reached!\n";
+}
+
+// Write or append data
+bool store(int i, string data) {
+    int need = (data.length() + S - 1) / S, free = 0;
+
+    for (int b = 0; b < B; b++)
+        if (FAT[b] == -2) free++;
+
+    int b = files[i].start;
+    while (b != -1) {
+        free++;
+        b = FAT[b];
+    }
+
+    if (need > free) {
+        cout << "Not enough space!\n";
+        return false;
+    }
+
+    freeData(i);
+    int prev = -1, pos = 0;
+
+    for (int b = 0; b < B && pos < data.length(); b++) {
+        if (FAT[b] == -2) {
+            disk[b] = data.substr(pos, S);
+            pos += S;
+
+            if (files[i].start == -1)
+                files[i].start = b;
+            else
+                FAT[prev] = b;
+
+            FAT[b] = -1;
+            prev = b;
+        }
+    }
+
+    files[i].size = data.length();
+    return true;
+}
+
+void writeFile() {
+    string name, data;
+    cout << "File name: ";
+    cin >> name;
+
+    int i = find(name);
+    if (i == -1) {
+        cout << "File not found!\n";
+        return;
+    }
+
+    cout << "Data: ";
+    cin.ignore();
+    getline(cin, data);
+
+    if (store(i, data))
+        cout << "Written successfully!\n";
+}
+
+void readFile() {
+    string name;
+    cout << "File name: ";
+    cin >> name;
+
+    int i = find(name);
+    if (i == -1) {
+        cout << "File not found!\n";
+        return;
+    }
+
+    int b = files[i].start;
+    while (b != -1) {
+        cout << disk[b];
+        b = FAT[b];
+    }
+    cout << endl;
+}
+
+void appendFile() {
+    string name, data, old = "";
+    cout << "File name: ";
+    cin >> name;
+
+    int i = find(name);
+    if (i == -1) {
+        cout << "File not found!\n";
+        return;
+    }
+
+    int b = files[i].start;
+    while (b != -1) {
+        old += disk[b];
+        b = FAT[b];
+    }
+
+    cout << "Data to append: ";
+    cin.ignore();
+    getline(cin, data);
+
+    if (store(i, old + data))
+        cout << "Appended successfully!\n";
+}
+
+void deleteFile() {
+    string name;
+    cout << "File name: ";
+    cin >> name;
+
+    int i = find(name);
+    if (i == -1) {
+        cout << "File not found!\n";
+        return;
+    }
+
+    freeData(i);
+    files[i].exists = false;
+    cout << "File deleted!\n";
+}
+
+void showInode() {
+    cout << "\nName\tSize\tStart\n";
+    for (int i = 0; i < F; i++)
+        if (files[i].exists)
+            cout << files[i].name << "\t"
+                 << files[i].size << "\t"
+                 << files[i].start << endl;
+}
+
+void showFAT() {
+    cout << "\nBlock\tFAT\n";
+    for (int i = 0; i < B; i++)
+        cout << i << "\t" << FAT[i] << endl;
+}
+
+void listFiles() {
+    cout << "\nFiles:\n";
+    for (int i = 0; i < F; i++)
+        if (files[i].exists)
+            cout << files[i].name << endl;
+}
+
+void freeBlocks() {
+    int count = 0;
+    for (int i = 0; i < B; i++)
+        if (FAT[i] == -2) count++;
+
+    cout << "Free blocks: " << count << endl;
+}
+
+int main() {
+    init();
+    int ch;
+
+    do {
+        cout << "\n1.Create  2.Write  3.Read  4.Append\n";
+        cout << "5.Delete  6.Inode  7.FAT  8.List\n";
+        cout << "9.Free Blocks  0.Exit\nChoice: ";
+        cin >> ch;
+
+        switch (ch) {
+            case 1: createFile(); break;
+            case 2: writeFile(); break;
+            case 3: readFile(); break;
+            case 4: appendFile(); break;
+            case 5: deleteFile(); break;
+            case 6: showInode(); break;
+            case 7: showFAT(); break;
+            case 8: listFiles(); break;
+            case 9: freeBlocks(); break;
+            case 0: cout << "Exit\n"; break;
+            default: cout << "Invalid choice!\n";
+        }
+    } while (ch != 0);
+
+    return 0;
+}

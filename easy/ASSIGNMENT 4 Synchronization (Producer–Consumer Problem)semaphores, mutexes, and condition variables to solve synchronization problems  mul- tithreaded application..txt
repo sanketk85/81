@@ -1,0 +1,103 @@
+
+#include <stdio.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <unistd.h>
+
+#define SIZE 5
+#define ITEMS 10
+
+int buffer[SIZE];
+int in = 0, out = 0, count = 0;
+int finished = 0;
+
+pthread_mutex_t mutex;
+pthread_cond_t not_full, not_empty;
+sem_t producer_done;
+
+void *producer(void *arg)
+{
+    for (int i = 1; i <= ITEMS; i++)
+    {
+        pthread_mutex_lock(&mutex);
+
+        while (count == SIZE)
+            pthread_cond_wait(&not_full, &mutex);
+
+        buffer[in] = i;
+        in = (in + 1) % SIZE;
+        count++;
+
+        printf("Produced: %d\n", i);
+
+        pthread_cond_signal(&not_empty);
+        pthread_mutex_unlock(&mutex);
+
+        sleep(1);
+    }
+
+    pthread_mutex_lock(&mutex);
+    finished = 1;
+    pthread_cond_broadcast(&not_empty);
+    pthread_mutex_unlock(&mutex);
+
+    sem_post(&producer_done);
+    return NULL;
+}
+
+void *consumer(void *arg)
+{
+    while (1)
+    {
+        pthread_mutex_lock(&mutex);
+
+        while (count == 0 && !finished)
+            pthread_cond_wait(&not_empty, &mutex);
+
+        if (count == 0 && finished)
+        {
+            pthread_mutex_unlock(&mutex);
+            break;
+        }
+
+        int item = buffer[out];
+        out = (out + 1) % SIZE;
+        count--;
+
+        printf("Consumed: %d\n", item);
+
+        pthread_cond_signal(&not_full);
+        pthread_mutex_unlock(&mutex);
+
+        sleep(1);
+    }
+
+    return NULL;
+}
+
+int main()
+{
+    pthread_t p, c;
+
+    pthread_mutex_init(&mutex, NULL);
+    pthread_cond_init(&not_full, NULL);
+    pthread_cond_init(&not_empty, NULL);
+    sem_init(&producer_done, 0, 0);
+
+    pthread_create(&p, NULL, producer, NULL);
+    pthread_create(&c, NULL, consumer, NULL);
+
+    sem_wait(&producer_done);
+
+    pthread_join(p, NULL);
+    pthread_join(c, NULL);
+
+    sem_destroy(&producer_done);
+    pthread_cond_destroy(&not_full);
+    pthread_cond_destroy(&not_empty);
+    pthread_mutex_destroy(&mutex);
+
+    printf("All items produced and consumed successfully.\n");
+
+    return 0;
+}

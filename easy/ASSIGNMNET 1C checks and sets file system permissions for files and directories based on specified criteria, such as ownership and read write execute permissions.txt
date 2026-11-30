@@ -1,0 +1,68 @@
+
+#!/bin/bash
+
+echo "Enter file name:"
+read file
+
+if [ ! -e "$file" ]; then
+    echo "File does not exist"
+    exit
+fi
+
+echo "Current permission:"
+ls -l "$file"
+
+echo "Owner: $(stat -c "%U" "$file")"
+echo "Group: $(stat -c "%G" "$file")"
+
+if [ -O "$file" ]; then
+    echo "You are the owner"
+else
+    echo "You are not the owner"
+fi
+
+if [ -r "$file" ]; then
+    echo "Read permission: Yes"
+else
+    echo "Read permission: No"
+fi
+
+if [ -w "$file" ]; then
+    echo "Write permission: Yes"
+else
+    echo "Write permission: No"
+fi
+
+if [ -x "$file" ]; then
+    echo "Execute permission: Yes"
+else
+    echo "Execute permission: No"
+fi
+
+echo
+read -p "Enter required permission (e.g. 755): " permission
+
+if [[ $permission =~ ^[0-7]{3}$ ]]; then
+    chmod "$permission" "$file" && echo "Permission changed"
+else
+    echo "Invalid permission"
+fi
+
+echo
+read -p "Enter new owner: " owner
+read -p "Enter new group: " group
+
+if [ -n "$owner" ] && [ -n "$group" ]; then
+    if chown "$owner:$group" "$file"; then
+        echo "Ownership changed"
+    else
+        echo "Ownership cannot be changed (use sudo if required)"
+    fi
+fi
+
+echo
+echo "Final permission:"
+ls -l "$file"
+
+echo "Final owner: $(stat -c "%U" "$file")"
+echo "Final group: $(stat -c "%G" "$file")"

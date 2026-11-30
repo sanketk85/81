@@ -1,0 +1,205 @@
+
+#include <stdio.h>
+#define MAX 20
+
+struct Process {
+    int pid, at, bt, rt, ct, tat, wt;
+};
+
+void display(struct Process p[], int n)
+{
+    float avgwt = 0, avgtat = 0;
+
+    printf("\nPID\tAT\tBT\tCT\tTAT\tWT\n");
+
+    for (int i = 0; i < n; i++) {
+        p[i].tat = p[i].ct - p[i].at;
+        p[i].wt = p[i].tat - p[i].bt;
+
+        avgwt += p[i].wt;
+        avgtat += p[i].tat;
+
+        printf("P%d\t%d\t%d\t%d\t%d\t%d\n",
+        p[i].pid, p[i].at, p[i].bt,
+        p[i].ct, p[i].tat, p[i].wt);
+    }
+
+    printf("\nAverage WT = %.2f", avgwt / n);
+    printf("\nAverage TAT = %.2f\n", avgtat / n);
+}
+
+void fcfs(struct Process p[], int n)
+{
+    int time = 0, completed = 0;
+
+    while (completed < n) {
+        int index = -1;
+
+        for (int i = 0; i < n; i++)
+            if (p[i].rt > 0 && p[i].at <= time)
+                if (index == -1 || p[i].at < p[index].at)
+                    index = i;
+
+        if (index == -1) {
+            time++;
+            continue;
+        }
+
+        time += p[index].bt;
+        p[index].rt = 0;
+        p[index].ct = time;
+        completed++;
+    }
+
+    printf("\n--- FCFS ---");
+    display(p, n);
+}
+
+void sjf(struct Process p[], int n)
+{
+    int time = 0, completed = 0;
+
+    while (completed < n) {
+        int index = -1;
+
+        for (int i = 0; i < n; i++)
+            if (p[i].rt > 0 && p[i].at <= time)
+                if (index == -1 || p[i].bt < p[index].bt)
+                    index = i;
+
+        if (index == -1) {
+            time++;
+            continue;
+        }
+
+        time += p[index].bt;
+        p[index].rt = 0;
+        p[index].ct = time;
+        completed++;
+    }
+
+    printf("\n--- SJF ---");
+    display(p, n);
+}
+
+void rr(struct Process p[], int n, int q)
+{
+    int queue[100], front = 0, rear = 0, count = 0;
+    int added[MAX] = {0};
+    int time = 0, completed = 0;
+
+    while (completed < n) {
+
+        for (int i = 0; i < n; i++)
+            if (!added[i] && p[i].at <= time) {
+                queue[rear] = i;
+                rear = (rear + 1) % 100;
+                count++;
+                added[i] = 1;
+            }
+
+        if (count == 0) {
+            time++;
+            continue;
+        }
+
+        int i = queue[front];
+        front = (front + 1) % 100;
+        count--;
+
+        int run = (p[i].rt < q) ? p[i].rt : q;
+
+        p[i].rt -= run;
+        time += run;
+
+        for (int j = 0; j < n; j++)
+            if (!added[j] && p[j].at <= time) {
+                queue[rear] = j;
+                rear = (rear + 1) % 100;
+                count++;
+                added[j] = 1;
+            }
+
+        if (p[i].rt > 0) {
+            queue[rear] = i;
+            rear = (rear + 1) % 100;
+            count++;
+        }
+        else {
+            p[i].ct = time;
+            completed++;
+        }
+    }
+
+    printf("\n--- Round Robin ---");
+    display(p, n);
+}
+
+int main()
+{
+    struct Process p[MAX];
+    int n, ch, q;
+
+    printf("Enter number of processes: ");
+    scanf("%d", &n);
+
+    if (n < 1 || n > MAX) {
+        printf("Invalid number of processes\n");
+        return 0;
+    }
+
+    for (int i = 0; i < n; i++) {
+        p[i].pid = i + 1;
+
+        printf("Enter AT and BT for P%d: ", i + 1);
+        scanf("%d %d", &p[i].at, &p[i].bt);
+
+        if (p[i].at < 0 || p[i].bt <= 0) {
+            printf("Invalid input\n");
+            return 0;
+        }
+
+        p[i].rt = p[i].bt;
+        p[i].ct = 0;
+    }
+
+    while (1) {
+        printf("\n1. FCFS");
+        printf("\n2. SJF");
+        printf("\n3. Round Robin");
+        printf("\n4. Exit");
+        printf("\nEnter choice: ");
+        scanf("%d", &ch);
+
+        if (ch == 1 || ch == 2 || ch == 3) {
+            for (int i = 0; i < n; i++) {
+                p[i].rt = p[i].bt;
+                p[i].ct = 0;
+            }
+        }
+
+        if (ch == 1)
+            fcfs(p, n);
+
+        else if (ch == 2)
+            sjf(p, n);
+
+        else if (ch == 3) {
+            printf("Enter time quantum: ");
+            scanf("%d", &q);
+
+            if (q <= 0) {
+                printf("Invalid quantum\n");
+                continue;
+            }
+
+            rr(p, n, q);
+        }
+
+        else if (ch == 4)
+            return 0;
+
+        else
+            printf("Invalid choice\n");
+    }
+}

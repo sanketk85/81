@@ -1,0 +1,193 @@
+#include <iostream>
+using namespace std;
+
+int n, m;
+int alloc[10][10], maxm[10][10], need[10][10], avail[10];
+
+void calculateNeed()
+{
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            need[i][j] = maxm[i][j] - alloc[i][j];
+}
+
+void displayMatrix(int a[10][10])
+{
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < m; j++)
+            cout << a[i][j] << " ";
+        cout << endl;
+    }
+}
+
+void display()
+{
+    cout << "\nAllocation Matrix:\n";
+    displayMatrix(alloc);
+
+    cout << "\nMaximum Matrix:\n";
+    displayMatrix(maxm);
+
+    cout << "\nNeed Matrix:\n";
+    displayMatrix(need);
+
+    cout << "\nAvailable: ";
+    for (int j = 0; j < m; j++)
+        cout << avail[j] << " ";
+    cout << endl;
+}
+
+bool safe()
+{
+    int work[10], finish[10] = {0}, seq[10], count = 0;
+
+    for (int j = 0; j < m; j++)
+        work[j] = avail[j];
+
+    while (count < n) {
+        bool found = false;
+
+        for (int i = 0; i < n; i++) {
+            if (finish[i] == 0) {
+                bool ok = true;
+
+                for (int j = 0; j < m; j++)
+                    if (need[i][j] > work[j])
+                        ok = false;
+
+                if (ok) {
+                    for (int j = 0; j < m; j++)
+                        work[j] += alloc[i][j];
+
+                    seq[count++] = i;
+                    finish[i] = 1;
+                    found = true;
+                }
+            }
+        }
+
+        if (!found)
+            break;
+    }
+
+    if (count == n) {
+        cout << "\nSafe State\nSequence: ";
+        for (int i = 0; i < n; i++)
+            cout << "P" << seq[i] << " ";
+        cout << endl;
+        return true;
+    }
+
+    cout << "\nUnsafe State\n";
+    return false;
+}
+
+void addResources()
+{
+    int x[10];
+
+    cout << "Enter resources to add: ";
+    for (int j = 0; j < m; j++)
+        cin >> x[j];
+
+    for (int j = 0; j < m; j++) {
+        if (x[j] < 0) {
+            cout << "Invalid input\n";
+            return;
+        }
+    }
+
+    for (int j = 0; j < m; j++)
+        avail[j] += x[j];
+
+    display();
+    safe();
+}
+
+void removeResources()
+{
+    int x[10];
+
+    cout << "Enter resources to remove: ";
+    for (int j = 0; j < m; j++)
+        cin >> x[j];
+
+    for (int j = 0; j < m; j++) {
+        if (x[j] < 0 || x[j] > avail[j]) {
+            cout << "Invalid removal\n";
+            return;
+        }
+    }
+
+    for (int j = 0; j < m; j++)
+        avail[j] -= x[j];
+
+    if (safe())
+        cout << "Removal is safe\n";
+    else {
+        for (int j = 0; j < m; j++)
+            avail[j] += x[j];
+        cout << "Removal rejected. Restored.\n";
+    }
+
+    display();
+}
+
+int main()
+{
+    cout << "Processes: ";
+    cin >> n;
+
+    cout << "Resources: ";
+    cin >> m;
+
+    if (n < 1 || n > 10 || m < 1 || m > 10) {
+        cout << "Invalid size\n";
+        return 0;
+    }
+
+    cout << "\nEnter Allocation Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            cin >> alloc[i][j];
+
+    cout << "\nEnter Maximum Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            cin >> maxm[i][j];
+
+    cout << "\nEnter Available Resources:\n";
+    for (int j = 0; j < m; j++)
+        cin >> avail[j];
+
+    calculateNeed();
+    display();
+    safe();
+
+    int ch;
+
+    do {
+        cout << "\n1. Add Resources";
+        cout << "\n2. Remove Resources";
+        cout << "\n3. Display";
+        cout << "\n4. Exit";
+        cout << "\nChoice: ";
+        cin >> ch;
+
+        if (ch == 1)
+            addResources();
+        else if (ch == 2)
+            removeResources();
+        else if (ch == 3) {
+            display();
+            safe();
+        }
+        else if (ch == 4)
+            cout << "Exit\n";
+        else
+            cout << "Invalid choice\n";
+
+    } while (ch != 4);
+
+    return 0;
+}

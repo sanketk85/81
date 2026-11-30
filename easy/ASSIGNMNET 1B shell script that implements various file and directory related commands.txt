@@ -1,0 +1,132 @@
+
+#!/bin/bash
+
+while true
+do
+    echo
+    echo "FILE AND DIRECTORY COMMANDS"
+    echo "1. Create file"
+    echo "2. Create directory"
+    echo "3. List directory"
+    echo "4. Display file"
+    echo "5. Copy file"
+    echo "6. Rename file"
+    echo "7. Move file"
+    echo "8. Delete file"
+    echo "9. Delete empty directory"
+    echo "10. Search file"
+    echo "11. Show file size"
+    echo "12. Present working directory"
+    echo "13. Change directory"
+    echo "14. Exit"
+    read -p "Enter choice: " ch
+
+    case $ch in
+        1)
+            read -p "Enter file name: " file
+            if [ -e "$file" ]; then
+                echo "File already exists"
+            else
+                touch "$file" && echo "File created"
+            fi
+            ;;
+        2)
+            read -p "Enter directory name: " dir
+            if [ -e "$dir" ]; then
+                echo "Directory already exists"
+            else
+                mkdir "$dir" && echo "Directory created"
+            fi
+            ;;
+        3)
+            ls
+            ;;
+        4)
+            read -p "Enter file name: " file
+            if [ -f "$file" ]; then
+                cat "$file"
+            else
+                echo "File does not exist"
+            fi
+            ;;
+        5)
+            read -p "Enter source file: " file
+            read -p "Enter destination: " dest
+            if [ -f "$file" ]; then
+                cp "$file" "$dest" && echo "File copied"
+            else
+                echo "Source file does not exist"
+            fi
+            ;;
+        6)
+            read -p "Enter old name: " old
+            read -p "Enter new name: " new
+            if [ -e "$old" ]; then
+                mv "$old" "$new" && echo "Renamed successfully"
+            else
+                echo "File does not exist"
+            fi
+            ;;
+        7)
+            read -p "Enter file name: " file
+            read -p "Enter destination directory: " dir
+            if [ -e "$file" ] && [ -d "$dir" ]; then
+                mv "$file" "$dir" && echo "File moved"
+            else
+                echo "File or directory does not exist"
+            fi
+            ;;
+        8)
+            read -p "Enter file name: " file
+            if [ -f "$file" ]; then
+                rm "$file" && echo "File deleted"
+            else
+                echo "File does not exist"
+            fi
+            ;;
+        9)
+            read -p "Enter directory name: " dir
+            if [ -d "$dir" ]; then
+                rmdir "$dir" && echo "Directory deleted" || echo "Directory is not empty"
+            else
+                echo "Directory does not exist"
+            fi
+            ;;
+        10)
+            read -p "Enter directory: " dir
+            read -p "Enter file name to search: " name
+            if [ -d "$dir" ]; then
+                find "$dir" -name "$name"
+            else
+                echo "Directory does not exist"
+            fi
+            ;;
+        11)
+            read -p "Enter file name: " file
+            if [ -e "$file" ]; then
+                stat -c%s "$file"
+                echo "bytes"
+            else
+                echo "File does not exist"
+            fi
+            ;;
+        12)
+            pwd
+            ;;
+        13)
+            read -p "Enter directory name: " dir
+            if [ -d "$dir" ]; then
+                cd "$dir" && pwd
+            else
+                echo "Directory does not exist"
+            fi
+            ;;
+        14)
+            echo "Exiting..."
+            exit
+            ;;
+        *)
+            echo "Invalid choice"
+            ;;
+    esac
+done
